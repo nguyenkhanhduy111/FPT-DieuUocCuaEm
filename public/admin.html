@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quản Trị Pháo Hoa</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#0a0d1f; color:#fff; font-family:'Segoe UI',sans-serif; padding:20px; }
+h1 { font-size:20px; margin-bottom:6px; color:#FFD700; }
+p.sub { font-size:13px; color:rgba(255,255,255,0.4); margin-bottom:20px; }
+.stats { font-size:14px; color:rgba(255,255,255,0.5); margin-bottom:16px; }
+.stats span { color:#FFD700; font-weight:700; font-size:18px; }
+
+table { width:100%; border-collapse:collapse; background:rgba(255,255,255,0.04); border-radius:12px; overflow:hidden; }
+th { background:rgba(255,255,255,0.06); padding:12px 14px; text-align:left; font-size:12px; color:rgba(255,255,255,0.4); text-transform:uppercase; }
+td { padding:13px 14px; border-top:1px solid rgba(255,255,255,0.06); font-size:14px; vertical-align:top; }
+tr:hover td { background:rgba(255,255,255,0.03); }
+
+.name { font-weight:600; color:#fff; }
+.wish { color:rgba(255,255,255,0.6); font-style:italic; margin-top:3px; font-size:13px; }
+.time { font-size:12px; color:rgba(255,255,255,0.35); }
+
+.del {
+  background:rgba(255,60,60,0.15); border:1px solid rgba(255,60,60,0.4);
+  color:#ff6b6b; padding:7px 14px; border-radius:8px; cursor:pointer;
+  font-size:13px; font-family:inherit; transition:all 0.15s; white-space:nowrap;
+}
+.del:hover { background:rgba(255,60,60,0.3); }
+
+.empty { text-align:center; padding:50px; color:rgba(255,255,255,0.3); font-size:15px; }
+.loading { text-align:center; padding:50px; color:rgba(255,255,255,0.4); }
+.msg { padding:10px 14px; border-radius:8px; margin-bottom:14px; font-size:13px; display:none; }
+.msg.ok  { background:rgba(77,255,145,0.1); border:1px solid rgba(77,255,145,0.3); color:#4dff91; }
+.msg.err { background:rgba(255,77,77,0.1);  border:1px solid rgba(255,77,77,0.3);  color:#ff4d4d; }
+</style>
+</head>
+<body>
+
+<h1>🎇 Quản Trị Điều Ước</h1>
+<p class="sub">Bấm Xóa để loại bỏ điều ước khỏi màn hình LED</p>
+
+<div class="msg" id="msg"></div>
+<div class="stats" id="stats"></div>
+
+<div id="root"><div class="loading">Đang tải...</div></div>
+
+<script>
+var BASE = window.location.origin;
+var wishes = [];
+
+function load() {
+  fetch(BASE + '/api?_=' + Date.now())
+    .then(function(r){ return r.text(); })
+    .then(function(t){
+      var data = JSON.parse(t);
+      wishes = data.wishes || [];
+      render();
+    })
+    .catch(function(e){
+      document.getElementById('root').innerHTML = '<div class="empty">❌ Lỗi: ' + e.message + '</div>';
+    });
+}
+
+function render() {
+  var stats = document.getElementById('stats');
+  stats.innerHTML = 'Tổng: <span>' + wishes.length + '</span> điều ước';
+
+  if (!wishes.length) {
+    document.getElementById('root').innerHTML = '<div class="empty">Chưa có điều ước nào.</div>';
+    return;
+  }
+
+  var html = '<table><thead><tr><th>Họ và tên / Điều ước</th><th>Thời gian</th><th>Xóa</th></tr></thead><tbody>';
+  wishes.forEach(function(w) {
+    var t = w.time ? new Date(w.time).toLocaleString('vi-VN') : '';
+    html += '<tr>' +
+      '<td><div class="name">' + esc(w.name) + '</div><div class="wish">' + esc(w.wish) + '</div></td>' +
+      '<td class="time">' + t + '</td>' +
+      '<td><button class="del" onclick="del(\'' + w.id + '\')">🗑 Xóa</button></td>' +
+    '</tr>';
+  });
+  html += '</tbody></table>';
+  document.getElementById('root').innerHTML = html;
+}
+
+function del(id) {
+  if (!confirm('Xóa điều ước này?')) return;
+  fetch(BASE + '/delete', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: id })
+  })
+  .then(function(r){ return r.text(); })
+  .then(function(t){
+    var d = JSON.parse(t);
+    if (d.success) { showMsg('✅ Đã xóa thành công!', 'ok'); load(); }
+    else showMsg('❌ Lỗi: ' + (d.error||'Không xóa được'), 'err');
+  })
+  .catch(function(e){ showMsg('❌ Lỗi kết nối', 'err'); });
+}
+
+function showMsg(txt, type) {
+  var el = document.getElementById('msg');
+  el.textContent = txt; el.className = 'msg ' + type; el.style.display = 'block';
+  setTimeout(function(){ el.style.display = 'none'; }, 3000);
+}
+
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+load();
+setInterval(load, 10000);
+</script>
+</body>
+</html>

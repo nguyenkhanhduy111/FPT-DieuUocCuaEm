@@ -1,0 +1,12 @@
+{
+  "name": "uoc-nguyen-phao-hoa",
+  "version": "2.0.0",
+  "description": "Ước Nguyện Pháo Hoa - Local & Vercel",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
